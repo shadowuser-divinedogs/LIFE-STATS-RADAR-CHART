@@ -513,7 +513,7 @@
           </p>
           <div class="flex flex-wrap items-start gap-3 mt-0.5">
             <h1 id="activeTitle" class="text-2xl sm:text-3xl font-black text-[#c6fe39] tracking-tight leading-none pt-1">
-              LIFE STATS
+              Life Statistics
             </h1>
             <div class="flex flex-col items-start gap-1">
               <div
@@ -1129,7 +1129,7 @@
       const defaultItems = [
         {
           id: "na-1",
-          name: "LIFE STATS",
+          name: "Life Statistics",
           labels: [...DEFAULT_AXES],
           values: [0, 0, 0, 0, 0],
           buffers: [0, 0, 0, 0, 0],
@@ -1193,8 +1193,8 @@
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
               return parsed.map((it) =>
-                it && it.id === "na-1" && it.name === "N/A"
-                  ? { ...it, name: "LIFE STATS" }
+                it && it.id === "na-1" && (it.name === "N/A" || it.name === "LIFE STATS")
+                  ? { ...it, name: "Life Statistics" }
                   : it
               );
             }
@@ -2889,7 +2889,7 @@
 
               validItems.forEach((it) => {
                 if (!it.id) it.id = "na-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
-                if (!it.name) it.name = "LIFE STATS";
+                if (!it.name) it.name = "Life Statistics";
                 ensureItemFields(it);
                 ensureReminders(it);
               });
