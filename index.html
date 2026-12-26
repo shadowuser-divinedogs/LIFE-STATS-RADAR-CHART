@@ -1995,7 +1995,7 @@
         <input
           id="addMusicFileInput"
           type="file"
-          accept="audio/*"
+          accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.weba,.wma,.aiff,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac,audio/opus,audio/webm"
           multiple
           class="hidden"
           aria-label="Upload audio files"
@@ -3620,6 +3620,8 @@
         updateAudioUI(false);
       }
 
+      let renamingTrackId = null;
+
       function renderSongList() {
         if (!songListContainer) return;
         songListContainer.innerHTML = "";
@@ -3655,6 +3657,85 @@
               ? "bg-[#c6fe39] text-black font-bold"
               : "text-[#c6fe39] hover:bg-[#c6fe39]/15");
 
+          if (renamingTrackId === track.id) {
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = track.title;
+            input.maxLength = 80;
+            input.setAttribute("aria-label", "New track name");
+            input.className =
+              "flex-1 min-w-0 px-2 py-1 rounded-lg text-xs font-bold outline-none border " +
+              (isActive
+                ? "bg-black/15 border-black/40 text-black placeholder-black/50"
+                : "bg-black/60 border-[#c6fe39]/50 text-[#c6fe39] placeholder-[#c6fe39]/40");
+
+            const commitRename = () => {
+              const nextName = input.value.trim();
+              renamingTrackId = null;
+              if (nextName && nextName !== track.title) {
+                track.title = nextName;
+                if (idx === currentTrackIndex && trackTitleLabel) {
+                  trackTitleLabel.textContent = track.title;
+                }
+                showToast(`Renamed to: ${track.title}`);
+              }
+              renderSongList();
+            };
+
+            const cancelRename = () => {
+              renamingTrackId = null;
+              renderSongList();
+            };
+
+            input.addEventListener("keydown", (ev) => {
+              ev.stopPropagation();
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                commitRename();
+              } else if (ev.key === "Escape") {
+                ev.preventDefault();
+                cancelRename();
+              }
+            });
+            input.addEventListener("click", (ev) => ev.stopPropagation());
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "button";
+            saveBtn.title = "Save name";
+            saveBtn.setAttribute("aria-label", "Save track name");
+            saveBtn.className =
+              "w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-xs font-black leading-none cursor-pointer " +
+              (isActive ? "bg-black text-[#c6fe39] hover:bg-black/80" : "bg-[#c6fe39] text-black hover:bg-[#d9ff70]");
+            saveBtn.textContent = "✓";
+            saveBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              commitRename();
+            });
+
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.title = "Cancel rename";
+            cancelBtn.setAttribute("aria-label", "Cancel rename");
+            cancelBtn.className =
+              "w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-xs leading-none cursor-pointer " +
+              (isActive ? "hover:bg-black/20 text-black" : "text-[#c6fe39]/60 hover:text-[#c6fe39] hover:bg-[#c6fe39]/15");
+            cancelBtn.textContent = "×";
+            cancelBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              cancelRename();
+            });
+
+            row.appendChild(input);
+            row.appendChild(saveBtn);
+            row.appendChild(cancelBtn);
+            songListContainer.appendChild(row);
+            requestAnimationFrame(() => {
+              input.focus();
+              input.select();
+            });
+            return;
+          }
+
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "flex-1 flex items-center justify-between gap-2.5 min-w-0 text-left cursor-pointer";
@@ -3676,6 +3757,21 @@
           });
           row.appendChild(btn);
 
+          const renameBtn = document.createElement("button");
+          renameBtn.type = "button";
+          renameBtn.setAttribute("aria-label", `Rename ${track.title}`);
+          renameBtn.title = "Rename track";
+          renameBtn.className =
+            "w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-[11px] leading-none cursor-pointer " +
+            (isActive ? "hover:bg-black/20 text-black" : "text-[#c6fe39]/55 hover:text-[#c6fe39] hover:bg-[#c6fe39]/15");
+          renameBtn.textContent = "✎";
+          renameBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            renamingTrackId = track.id;
+            renderSongList();
+          });
+          row.appendChild(renameBtn);
+
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.setAttribute("aria-label", `Remove ${track.title}`);
@@ -3686,6 +3782,7 @@
           delBtn.textContent = "×";
           delBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            if (renamingTrackId === track.id) renamingTrackId = null;
             if (track.objectUrl) {
               try { URL.revokeObjectURL(track.objectUrl); } catch (e) {}
             }
@@ -3711,6 +3808,7 @@
 
       if (clearPlaylistBtn) {
         clearPlaylistBtn.addEventListener("click", () => {
+          renamingTrackId = null;
           PLAYLIST.forEach((t) => {
             if (t.objectUrl) {
               try { URL.revokeObjectURL(t.objectUrl); } catch (e) {}
@@ -4436,12 +4534,16 @@
         });
 
         function addAudioFiles(fileList) {
-          const audioExts = /\.(mp3|wav|m4a|ogg|flac|aac|webm|opus)$/i;
-          const files = Array.from(fileList || []).filter(
-            (f) => (f.type && f.type.startsWith("audio/")) || audioExts.test(f.name || "")
-          );
+          const audioExts = /\.(mp3|wav|m4a|ogg|flac|aac|opus|weba|wma|aiff)$/i;
+          const files = Array.from(fileList || []).filter((f) => {
+            const name = f.name || "";
+            const type = f.type || "";
+            if (audioExts.test(name)) return true;
+            if (type.startsWith("video/")) return false;
+            return type.startsWith("audio/");
+          });
           if (!files.length) {
-            showToast("Drop audio files (MP3, WAV, M4A, OGG, FLAC)");
+            showToast("Select audio files only (MP3, WAV, M4A, OGG, FLAC, AAC)");
             return;
           }
           let firstNewIdx = -1;
